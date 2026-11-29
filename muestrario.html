@@ -80,6 +80,12 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
 .wait input{width:160px;text-align:center;text-transform:uppercase;font-size:18px;padding:10px;border-radius:12px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-family:inherit}
 .wait button,.selsuc{border:0;border-radius:12px;background:var(--ac);color:#fff;font-weight:800;padding:10px 16px;font-family:inherit}
 .selsuc{padding:4px 8px;font-size:12px;background:var(--card);color:var(--tx);border:1px solid var(--bd);max-width:130px}
+.sucs{flex:none;display:flex;align-items:center;gap:6px;overflow-x:auto;padding:7px 10px;background:var(--card2);border-bottom:1px solid var(--bd);scrollbar-width:none}
+.sucs[hidden]{display:none}.sucs::-webkit-scrollbar{display:none}
+.sucs .sl{flex:none;font-size:11px;font-weight:800;color:var(--mut,#999);text-transform:uppercase;letter-spacing:.04em}
+.sucs .chip{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 14px;font:700 13px/1 inherit;font-family:inherit;cursor:pointer}
+.sucs .chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.stage.max .pane:not(.on) .sucs{display:none}
 </style>
 
 <div class="app">
@@ -131,6 +137,7 @@ function armar(){
       <span class="lt"><span class="ti">${v.ico} ${v.titulo}</span><span class="su">${v.sub}</span></span>
       <span style="display:flex;gap:6px;align-items:center"><span id="x_${v.id}"></span><span class="upd">↻ Actualizado</span><span class="mx">⤢ Ampliar</span></span>
     </button>
+    ${i===1?'<div class="sucs" id="sucs" hidden></div>':''}
     <div class="scr" id="s_${v.id}"></div>
   </section>`).join('');
   CONFIG.vistas.forEach(cargar);
@@ -145,8 +152,14 @@ function cargar(v){
 function codManual(){const c=($('#m_cod').value||'').trim();if(c.length<10)return;usarCod(c);}
 function usarCod(c){ctx.cod=c;CONFIG.vistas.slice(1).forEach(cargar);pintarSel();}
 function pintarSel(){const v=CONFIG.vistas[1],x=$('#x_'+v.id);if(!x)return;
-  if(ctx.pin){x.innerHTML=`<span class="selsuc" title="PIN para entrar al punto de venta">PIN ${esc(ctx.pin)}</span>`;return;}
-  x.innerHTML=ctx.codigos.length>1?`<select class="selsuc" onclick="event.stopPropagation()" onchange="usarCod(this.value)">${ctx.codigos.map(c=>`<option value="${esc(c.cod)}" ${c.cod===ctx.cod?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select>`:'';}
+  if(ctx.pin){x.innerHTML=`<span class="selsuc" title="PIN para entrar al punto de venta">PIN ${esc(ctx.pin)}</span>`;pintarSucs();return;}
+  x.innerHTML='';pintarSucs();}
+function pintarSucs(){const b=$('#sucs');if(!b)return;
+  if(ctx.codigos.length<2){b.hidden=true;b.innerHTML='';return;}
+  b.hidden=false;
+  b.innerHTML=`<span class="sl">🏪 Sucursal</span>`+ctx.codigos.map(c=>`<button class="chip${c.cod===ctx.cod?' on':''}" data-cod="${esc(c.cod)}" onclick="cambiarSuc(this.dataset.cod)">${esc(c.nombre)}</button>`).join('');
+  const on=b.querySelector('.chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});}
+function cambiarSuc(c){if(c===ctx.cod)return;const n=(ctx.codigos.find(x=>x.cod===c)||{}).nombre||'';usarCod(c);if(n)feed('🏪 Cambiaste a la sucursal '+n);}
 
 /* ====== AMPLIAR / VER LAS DOS ====== */
 function toggleMax(id){if(max===id)return verDos();max=id;pintarMax();}
