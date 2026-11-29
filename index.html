@@ -718,6 +718,7 @@ var __rtPWA = (function() {
 <div class="modal-overlay" id="modalFeatures">
   <div class="modal-box">
     <h3>⚙️ Features Plus (RavenTechs)</h3>
+    <a href="muestrario.html" class="toggle-row" style="text-decoration:none;color:inherit;border:1px solid var(--tomate);border-radius:12px;padding:10px 12px;margin-bottom:8px"><div class="toggle-row-name">🖥️ Muestrario en vivo (pantalla doble)</div><span>Abrir →</span></a>
     <div class="toggle-row"><div class="toggle-row-name">Control de stock</div><label class="switch"><input type="checkbox" id="flagStock"><span class="slider-switch"></span></label></div>
     <div class="toggle-row"><div class="toggle-row-name">Recetas de producción</div><label class="switch"><input type="checkbox" id="flagRecetas"><span class="slider-switch"></span></label></div>
     <div class="toggle-row"><div class="toggle-row-name">🎯 Versión de prueba mínima</div><label class="switch"><input type="checkbox" id="flagMinimo"><span class="slider-switch"></span></label></div>
@@ -742,9 +743,24 @@ var __rtPWA = (function() {
     messagingSenderId: "984331564649",
     appId: "1:984331564649:web:a58cea3d04fdecccaa14f8"
   };
-  firebase.initializeApp(firebaseConfig);
-  const auth = firebase.auth();
-  const db = firebase.firestore();
+  /* ══ MUESTRARIO (pantalla doble) ══
+     muestrario.html abre la app dos veces: arriba el dueño (su sesión normal) y abajo el punto de venta (?muestra=1&n=NEGOCIO).
+     El punto de venta de la muestra usa una app de Firebase con otro nombre: su sesión anónima va a otro almacenamiento
+     y no le cierra la sesión al dueño. No guarda el negocio en el dispositivo. Sin ?muestra=1 todo funciona igual que siempre. */
+  const _MQS = new URLSearchParams(location.search);
+  const _RTID = /^[A-Za-z0-9]{10,40}$/;
+  const MUESTRA = _MQS.get('muestra') === '1';
+  const MUESTRA_CAJA = MUESTRA && _RTID.test(_MQS.get('n') || '');
+  const _fbApp = MUESTRA_CAJA ? firebase.initializeApp(firebaseConfig, 'muestraCaja') : firebase.initializeApp(firebaseConfig);
+  const auth = _fbApp.auth();
+  const db = _fbApp.firestore();
+  function muestraAviso(tipo, txt, extra){
+    if(!MUESTRA || parent===window) return;
+    try{ parent.postMessage(Object.assign({rtMuestra:true, tipo, txt:txt||'', vista:MUESTRA_CAJA?'caja':'dueno'}, extra||{}), location.origin); }catch(_){}
+  }
+  /* Negocio y sucursal del punto de venta: en la muestra salen solo de la URL */
+  function rtNegocioLS(){ if(MUESTRA_CAJA) return _MQS.get('n'); try{ return localStorage.getItem('rt_negocio'); }catch(_){ return null; } }
+  function rtSucLS(){ if(MUESTRA_CAJA){ const s=_MQS.get('s')||''; return _RTID.test(s)?s:null; } try{ return localStorage.getItem('rt_suc'); }catch(_){ return null; } }
 
   /* ══ AISLAMIENTO POR NEGOCIO (v2.8/1.6): todos los datos viven en negocios/{uid}/… ══ */
   let OWNER = null;
@@ -754,7 +770,7 @@ var __rtPWA = (function() {
   function col(n){ if(!OWNER) throw new Error('Sin negocio activo'); const base=db.collection('negocios').doc(OWNER);
     if(SUC && SUC!=='principal' && RT_SUC_COMPARTIDAS.indexOf(n)<0) return base.collection('sucursales').doc(SUC).collection(n);
     return base.collection(n); }
-  try{ const q=new URLSearchParams(location.search).get('n'); if(q && /^[A-Za-z0-9]{10,40}$/.test(q)){ localStorage.setItem('rt_negocio',q); const sq=new URLSearchParams(location.search).get('s'); if(sq && /^[A-Za-z0-9]{10,40}$/.test(sq)) localStorage.setItem('rt_suc',sq); else localStorage.removeItem('rt_suc'); } }catch(_){}
+  if(!MUESTRA) try{ const q=new URLSearchParams(location.search).get('n'); if(q && /^[A-Za-z0-9]{10,40}$/.test(q)){ localStorage.setItem('rt_negocio',q); const sq=new URLSearchParams(location.search).get('s'); if(sq && /^[A-Za-z0-9]{10,40}$/.test(sq)) localStorage.setItem('rt_suc',sq); else localStorage.removeItem('rt_suc'); } }catch(_){}
   /* PIN de cajero: 6 números al azar para negocios nuevos (los PIN existentes no se tocan) */
   function rtPin6(){ try{ var a=new Uint32Array(1); crypto.getRandomValues(a); return String(100000+(a[0]%900000)); }catch(e){ return String(100000+Math.floor(Math.random()*900000)); } }
   /* ══ PRUEBA GRATIS 14 DÍAS: cartel y pantalla de bloqueo ══ */
@@ -828,10 +844,10 @@ var __rtPWA = (function() {
         rtChkPintar();
         return true;
       }
-      let n=null; try{ n=localStorage.getItem('rt_negocio'); }catch(_){}
+      let n=rtNegocioLS();
       if(!n) throw new Error('sin negocio');
       OWNER = n;
-      SUC='principal'; try{ const sq=localStorage.getItem('rt_suc'); if(sq && /^[A-Za-z0-9]{10,40}$/.test(sq)) SUC=sq; }catch(_){}
+      SUC='principal'; try{ const sq=rtSucLS(); if(sq && /^[A-Za-z0-9]{10,40}$/.test(sq)) SUC=sq; }catch(_){}
       const ref = db.collection('negocios').doc(n).collection('cajeros').doc(user.uid);
       if(window._pinPend){
         const p=window._pinPend; window._pinPend=null;
@@ -1003,6 +1019,11 @@ var __rtPWA = (function() {
       cargarConfiguracion();
       cargarGastosDelTurno();
       if (rolActual === 'dueño') escucharVentasHoy();
+      if (MUESTRA && rolActual === 'dueño') { /* muestrario: el dueño mira Reportes y le pasa a la otra pantalla su punto de venta y el PIN */
+        setTimeout(() => { try { rtIrTab('reportes'); } catch(_) {} }, 400);
+        let _mEnv = ''; setInterval(() => { if (!OWNER) return; const c = OWNER + (SUC && SUC !== 'principal' ? '|' + SUC : ''); const j = c + pinCajeroActual;
+          if (j !== _mEnv) { _mEnv = j; muestraAviso('codigos', '', { codigos: [{ cod: c, nombre: 'Punto de venta', pin: pinCajeroActual }] }); } }, 1500);
+      }
       aplicarRestriccionesPorRol();
       actualizarEstadoConexion(navigator.onLine);
       await actualizarBadge();
@@ -1023,7 +1044,7 @@ var __rtPWA = (function() {
   document.getElementById('bienDueno').addEventListener('click',()=>rtBienvenidaVer(true));
   document.getElementById('bienVolver').addEventListener('click',()=>rtBienvenidaVer(false));
   document.getElementById('bienCaja').addEventListener('click',()=>{
-    let n=null; try{ n=localStorage.getItem('rt_negocio'); }catch(_){}
+    let n=rtNegocioLS();
     if(!n){ document.getElementById('bienError').textContent='Pedile al dueño el link de acceso (Configuración → Acceso Punto de Venta) y abrilo una vez en este celular.'; return; }
     document.getElementById('bienError').textContent='';
     document.getElementById('loginCajeroBtn').click();
@@ -1032,7 +1053,7 @@ var __rtPWA = (function() {
     auth.signInWithPopup((window.rtProv||function(p){return p})(new firebase.auth.GoogleAuthProvider())).catch(() => { document.getElementById('loginError').textContent = 'No se pudo iniciar sesión con Google'; });
   });
   document.getElementById('loginCajeroBtn').addEventListener('click',()=>{
-    let n=null; try{ n=localStorage.getItem('rt_negocio'); }catch(_){}
+    let n=rtNegocioLS();
     if(!n){ document.getElementById('loginError').textContent='Pedile al dueño el link de acceso de cajero (Configuración → Acceso Punto de Venta).'; return; }
     document.getElementById('loginError').textContent='';
     document.getElementById('pinCajeroInput').value=''; document.getElementById('pinCajeroError').textContent='';
@@ -1208,6 +1229,7 @@ var __rtPWA = (function() {
         await col('ventas').add({ ...ventaData, ts:firebase.firestore.FieldValue.serverTimestamp() });
         descontarStockPorVenta(itemsVendidos);
         toast('Venta registrada — $' + total); rtChkMarcar('venta');
+        muestraAviso('marca', 'Venta $' + Number(total).toLocaleString('es-AR'));
       } catch(e) { logError('cobrar',e.message); toast('Error al guardar. Reintentá.'); return; }
     } else {
       await idbAdd('ventas_pendientes', ventaData);
