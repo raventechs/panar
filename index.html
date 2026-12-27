@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   ════════════════════════════════════════════════════════════
-  PANAR — CAJA REGISTRADORA PARA PANADERÍAS — v1.12
+  PANAR — CAJA REGISTRADORA PARA PANADERÍAS — v1.13
+  v1.13 (27/12/2026): DISEÑO BASE RAVENTECHS en naranja (solo visual): letras Archivo + Atkinson Hyperlegible, botones tipo tecla que se hunden al tocarlos, tarjetas planas, modo claro u oscuro según el teléfono (el botón 🌙/☀️ lo sigue cambiando) y sello «Hecho por RavenTechs» al pie de la entrada. Mismas funciones; sin cambios en reglas ni datos.
   v1.12 (27/12/2026): DISEÑO NUEVO «pizarra y papel madera» (solo visual: colores, letras Atkinson Hyperlegible + Bricolage Grotesque, botones más grandes, precios como etiqueta, total grande). Mismas funciones; sin cambios en reglas ni datos.
   v1.11 (18/11/2026): VERSIÓN DE PRUEBA MÍNIMA (primeros 3 días: Caja solo con importe + medio de pago, botones grandes tipo PuntoVenta; después aparecen los botones de productos; Historial visible) para cuentas nuevas (desde el 18/11): Caja con «importe libre», Gastos, Facturación, Cierre del día y pestaña «Adicionales» (pedir stock, recetas, sucursales, panel del dueño por WhatsApp). Las cuentas anteriores no cambian. Raven la activa/desactiva con el interruptor «Versión de prueba mínima» del menú oculto. Sin cambios en reglas ni datos.
   v1.10 (17/11/2026): PANTALLA DE BIENVENIDA POR ROL: botones Dueño / Empleado (Caja); el empleado entra con el PIN del punto de venta. No cambia reglas ni datos.
@@ -34,7 +35,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PanAR — Caja registradora</title>
-<meta name="theme-color" content="#16201B">
+<meta name="theme-color" content="#12161D">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PanAR">
@@ -537,6 +538,84 @@ var __rtPWA = (function() {
 </script>
 <script>/* Carteles al mostrar la app: «Prueba gratis» se oculta SOLO en la pantalla dividida (?muestra=1); «Modo demo» se oculta también al entrar desde vendedores (?vend=1, queda para la pestaña) */
 (function(){try{var q=new URLSearchParams(location.search),m=q.get('muestra')==='1';if(q.get('vend')==='1')sessionStorage.setItem('rt_vend','1');var v=m||sessionStorage.getItem('rt_vend')==='1',c='';if(m)c+='#rtDemoCartel{display:none!important}';if(!c)return;var s=document.createElement('style');s.textContent=c;document.head.appendChild(s);}catch(e){}})();</script>
+<!-- RavenTechs · Diseño base v1 (2026-12-27): solo aspecto. Letras, colores y botones en naranja. No cambia ventas, productos, cierres ni datos guardados. -->
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,700;112,800&display=swap" rel="stylesheet">
+<style id="raventechs-base">
+  @font-face{font-family:"RT Cifras";src:url("fuentes/rt-cifras.woff2") format("woff2");font-weight:100 900;font-stretch:62.5% 125%;font-display:swap;unicode-range:U+30-39}
+  /* Oscuro: base RavenTechs con naranja horno */
+  :root{
+    --bg:#12161D; --bg2:#1B212B; --bg3:#252C38;
+    --tomate:#F0954A; --tomate-dim:#E07F30; --naranja:#F0954A;
+    --crema:#EDF0F5; --muted:#9AA3B2;
+    --border:#333C4A; --border-hover:color-mix(in srgb,#F0954A 60%,transparent);
+    --green:#4CC38A; --amber:#F2B84B; --gray:#8B93A1;
+    --on-primary:#2A1305; --peligro:#F07A6A;
+    --tag:#252C38; --sombra:none;
+    --f-titulo:'Archivo','Atkinson Hyperlegible',system-ui,sans-serif;
+    --f-texto:'RT Cifras','Atkinson Hyperlegible',system-ui,sans-serif;
+    --r-s:10px; --r-m:12px; --r-l:14px;
+    --rt-edge:color-mix(in srgb,var(--tomate) 72%,#000); --rt-drop:color-mix(in srgb,var(--tomate) 55%,#000);
+    color-scheme:dark;
+  }
+  /* Claro */
+  body.light{
+    --bg:#EEF1F5; --bg2:#FFFFFF; --bg3:#E3E8EF;
+    --tomate:#B5571A; --tomate-dim:#9C4914; --naranja:#B5571A;
+    --crema:#141A23; --muted:#566173;
+    --border:#C9D1DD; --border-hover:color-mix(in srgb,#B5571A 55%,transparent);
+    --green:#1E8550; --amber:#9A6414; --gray:#6B7585;
+    --on-primary:#FFFFFF; --peligro:#B4362A;
+    --tag:#E3E8EF; --sombra:none;
+    --rt-edge:color-mix(in srgb,var(--tomate) 72%,#000); --rt-drop:color-mix(in srgb,var(--tomate) 55%,#000);
+    color-scheme:light;
+  }
+  body{font-family:var(--f-texto)}
+  button,input,select,textarea{font-family:inherit}
+  h1,h2,h3,h4,.loading-text,.topbar-title,.login-box h1,.modal-box h3,.carrito-box h3,.carrito-total,#carritoTotal,.reporte-num,.producto-precio{font-stretch:112%}
+  #carritoTotal,.reporte-num,.producto-precio,.carrito-item > div:last-child{font-variant-numeric:tabular-nums}
+  body.light .producto-btn .producto-precio{color:var(--crema)}
+
+  /* Botón principal: tecla que se hunde al tocarla */
+  .btn-tomate,.btn-confirm,.tab-btn.active,.grupo-chip.active,.pago-chip.active{
+    background:var(--tomate); color:var(--on-primary); border:1.5px solid var(--rt-edge); box-shadow:0 3px 0 var(--rt-drop);
+    transition:transform .08s,box-shadow .08s}
+  .tab-btn.active,.grupo-chip.active,.pago-chip.active{box-shadow:0 2px 0 var(--rt-drop)}
+  .btn-tomate:hover,.btn-confirm:hover{background:var(--tomate)}
+  .btn-tomate:active,.btn-confirm:active,.pago-chip.active:active,.grupo-chip.active:active{transform:translateY(2px);box-shadow:0 1px 0 var(--rt-drop)}
+  /* Botón secundario: tecla clara */
+  .btn-secondary,.icon-btn,.qty-btn,.btn-gasto{background:var(--bg2); border:1px solid var(--border); box-shadow:0 3px 0 var(--border); transition:transform .08s,box-shadow .08s}
+  .btn-gasto{border-style:dashed}
+  .btn-secondary:active,.icon-btn:active,.qty-btn:active,.btn-gasto:active{transform:translateY(2px);box-shadow:0 1px 0 var(--border)}
+  .btn-cierre{background:var(--crema); color:var(--bg); border:1.5px solid var(--crema); box-shadow:0 3px 0 color-mix(in srgb,var(--crema) 45%,var(--bg))}
+  .btn-cierre:hover{background:var(--crema)}
+  .btn-cierre:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--crema) 45%,var(--bg))}
+  /* Botones de producto: teclas planas con borde */
+  .producto-btn{box-shadow:0 3px 0 var(--border); transition:transform .08s,box-shadow .08s}
+  .producto-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--border)}
+  .pago-chip:not(.active),.grupo-chip:not(.active){background:var(--bg2)}
+
+  /* Tarjetas planas */
+  .login-box,.carrito-box,.gastos-box,.cierre-box,.producto-row,.receta-card,.reporte-card,.top-list,.config-section,.rt-chk,.toast{box-shadow:none; border-radius:14px}
+  .cierre-box{background:var(--bg2); border-width:1px}
+  .modal-overlay{background:rgba(8,11,16,.72)}
+  .toast{border-left-color:var(--tomate)}
+  #offlineBanner{background:#5A3B12; color:#FBE6C2}
+
+  /* Sello RavenTechs al pie de la entrada */
+  .login-box::after{content:"Hecho por RavenTechs";display:block;margin:18px auto 0;padding-left:22px;width:max-content;
+    font:600 13px/18px var(--f-titulo);font-stretch:112%;color:var(--muted);
+    background:no-repeat left center/18px 18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23768194' d='M6 30 L18 14 Q24 7 32 10 L44 14 L33 18 Q36 26 30 33 L22 41 L20 33 L10 36 Z'/%3E%3C/svg%3E")}
+  :focus-visible{outline:3px solid color-mix(in srgb,var(--tomate) 70%,transparent)!important;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.btn-tomate,.btn-confirm,.btn-secondary,.producto-btn,.pago-chip,.grupo-chip{transition:none}}
+</style>
+<script>/* Diseño base: sigue el modo claro u oscuro del teléfono. El botón 🌙/☀️ lo sigue cambiando a mano. */
+(function(){
+  var mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null, aMano=false;
+  function pintar(){var l=document.body.classList.contains('light');var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=l?'#EEF1F5':'#12161D';var b=document.getElementById('darkToggleBtn');if(b)b.textContent=l?'☀️':'🌙';}
+  function seguir(){if(aMano||!mq||!document.body)return;document.body.classList.toggle('light',mq.matches);pintar();}
+  document.addEventListener('DOMContentLoaded',function(){seguir();var b=document.getElementById('darkToggleBtn');if(b)b.addEventListener('click',function(){aMano=true;setTimeout(pintar,0);});});
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',seguir);else if(mq.addListener)mq.addListener(seguir);}
+})();</script>
 </head>
 <body>
 
