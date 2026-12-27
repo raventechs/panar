@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   ════════════════════════════════════════════════════════════
-  PANAR — CAJA REGISTRADORA PARA PANADERÍAS — v1.11
+  PANAR — CAJA REGISTRADORA PARA PANADERÍAS — v1.12
+  v1.12 (27/12/2026): DISEÑO NUEVO «pizarra y papel madera» (solo visual: colores, letras Atkinson Hyperlegible + Bricolage Grotesque, botones más grandes, precios como etiqueta, total grande). Mismas funciones; sin cambios en reglas ni datos.
   v1.11 (18/11/2026): VERSIÓN DE PRUEBA MÍNIMA (primeros 3 días: Caja solo con importe + medio de pago, botones grandes tipo PuntoVenta; después aparecen los botones de productos; Historial visible) para cuentas nuevas (desde el 18/11): Caja con «importe libre», Gastos, Facturación, Cierre del día y pestaña «Adicionales» (pedir stock, recetas, sucursales, panel del dueño por WhatsApp). Las cuentas anteriores no cambian. Raven la activa/desactiva con el interruptor «Versión de prueba mínima» del menú oculto. Sin cambios en reglas ni datos.
   v1.10 (17/11/2026): PANTALLA DE BIENVENIDA POR ROL: botones Dueño / Empleado (Caja); el empleado entra con el PIN del punto de venta. No cambia reglas ni datos.
   v1.9 (8/11/2026): ADICIONAL «VARIAS SUCURSALES»: cada sucursal tiene sus propias ventas, gastos y cierres (productos, insumos, recetas y configuración compartidos); el cajero entra con el link de su sucursal. El admin lo activa con botones (1 / Hasta 3 / Todas) en Menú admin → clientes. Sin activar, todo funciona igual que antes. Requiere publicar firestore.rules.
@@ -33,7 +34,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PanAR — Caja registradora</title>
-<meta name="theme-color" content="#E67E22">
+<meta name="theme-color" content="#16201B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PanAR">
@@ -42,7 +43,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -235,6 +236,165 @@
   body.rt-min #rtImpLibreInput{font-size:1.5rem;font-weight:800;padding:14px 16px}
   body.rt-min #rtImpLibreBtn{font-size:1rem;padding:14px 18px}
   body.rt-min .pago-chip{padding:14px 8px;font-size:.95rem;font-weight:700;border-width:2px}
+</style>
+<style id="diseno-nuevo">
+  /* ═══ PanAR · Diseño nuevo «Pizarra y papel madera» (solo visual) ═══
+     Oscuro: la pizarra verde de precios de la panadería, con tiza color miga y corteza dorada.
+     Claro: papel madera de bolsa de pan, con la pizarra como color de los botones principales. */
+  :root {
+    --bg:#16201B; --bg2:#1F2B25; --bg3:#29372F;
+    --tomate:#E5A23B; --tomate-dim:#C8862A; --naranja:#F0C46A;
+    --crema:#F2EADB; --muted:#A7B2A6;
+    --border:rgba(242,234,219,0.13); --border-hover:rgba(229,162,59,0.65);
+    --green:#6CC08B; --amber:#F0C46A; --gray:#8B958C;
+    --on-primary:#1E150A; --peligro:#E8735A;
+    --tag:#2E3E35; --sombra:0 1px 0 rgba(0,0,0,.25);
+    --f-titulo:'Bricolage Grotesque','Atkinson Hyperlegible',system-ui,sans-serif;
+    --f-texto:'Atkinson Hyperlegible',system-ui,sans-serif;
+    --r-s:10px; --r-m:14px; --r-l:20px;
+  }
+  body.light {
+    --bg:#E9DAC0; --bg2:#FBF6EC; --bg3:#F2E8D6;
+    --tomate:#24463A; --tomate-dim:#1A362C; --naranja:#8A5A1C;
+    --crema:#2A1D12; --muted:#6B5A47;
+    --border:rgba(74,52,30,0.16); --border-hover:rgba(36,70,58,0.55);
+    --green:#2E7D4F; --amber:#9A6414; --gray:#7A6C5C;
+    --on-primary:#FBF6EC; --peligro:#B4452E;
+    --tag:#F4E3BF; --sombra:0 1px 0 rgba(74,52,30,.12);
+  }
+  body {
+    font-family:var(--f-texto); font-size:16px; line-height:1.4;
+    background-color:var(--bg); background-image:none;
+    -webkit-font-smoothing:antialiased;
+  }
+  :focus-visible { outline:3px solid var(--naranja); outline-offset:2px; }
+
+  /* Carga y entrada */
+  .loading-text { font-family:var(--f-titulo); font-weight:700; letter-spacing:0; text-transform:none; font-size:1.4rem; color:var(--crema); }
+  .login-box { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r-l); padding:2.2rem 1.6rem; box-shadow:var(--sombra); }
+  .login-box h1 { font-family:var(--f-titulo); font-size:2rem; font-weight:800; letter-spacing:-0.02em; margin-bottom:0.2rem; }
+  .login-box p.sub { font-size:1rem; margin-bottom:1.4rem; }
+  .login-box input, .modal-box input, .modal-box select { font-size:16px; border-radius:var(--r-s); border:1px solid var(--border); padding:13px 14px; min-height:48px; background:var(--bg3); }
+  .login-box input:focus, .modal-box input:focus, .modal-box select:focus { outline:none; border-color:var(--tomate); box-shadow:0 0 0 3px var(--border-hover); }
+  .login-error { color:var(--peligro); font-size:0.9rem; }
+
+  /* Botones */
+  .btn-tomate, .btn-confirm { background:var(--tomate); color:var(--on-primary); border-radius:var(--r-m); font-family:var(--f-titulo); font-weight:700; font-size:1.05rem; min-height:52px; letter-spacing:0; }
+  .btn-tomate:hover, .btn-confirm:hover { background:var(--tomate-dim); }
+  .btn-tomate:active, .btn-confirm:active, .btn-secondary:active, .btn-cierre:active { transform:translateY(1px); }
+  .btn-secondary { background:transparent; border:1.5px solid var(--border); color:var(--crema); border-radius:var(--r-m); font-family:var(--f-texto); font-weight:700; font-size:0.95rem; min-height:48px; }
+  .btn-secondary:hover { border-color:var(--tomate); }
+
+  /* Barra superior y pestañas */
+  header.topbar { background:var(--bg); border-bottom:0; padding:0.75rem 1rem 0.5rem; }
+  .topbar-title { font-family:var(--f-titulo); font-weight:800; font-size:1.45rem; letter-spacing:-0.02em; }
+  .topbar-title span { color:var(--tomate); }
+  .icon-btn { width:44px; height:44px; border-radius:50%; background:var(--bg2); border:1px solid var(--border); }
+  .tabs { background:var(--bg); border-bottom:1px solid var(--border); gap:4px; padding:0 0.6rem 0.5rem; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab-btn { font-family:var(--f-texto); font-weight:700; font-size:0.95rem; color:var(--muted); padding:0 1rem; min-height:44px; border-radius:999px; border-bottom:0; }
+  .tab-btn.active { color:var(--on-primary); background:var(--tomate); border-bottom-color:transparent; }
+  main { padding:1rem 0.9rem 2rem; }
+
+  /* Filtros */
+  .grupo-filters, .cat-filters { gap:8px; scrollbar-width:none; }
+  .cat-filters:empty { display:none; }
+  .grupo-chip { font-family:var(--f-titulo); font-size:1rem; font-weight:700; padding:0 18px; min-height:46px; border-radius:var(--r-m); background:transparent; border:1.5px solid var(--border); color:var(--crema); }
+  .grupo-chip.active { background:var(--crema); color:var(--bg); border-color:var(--crema); }
+  .cat-chip { font-size:0.9rem; font-weight:700; padding:0 14px; min-height:40px; border-radius:999px; background:var(--bg2); border:1px solid var(--border); color:var(--muted); }
+  .cat-chip.active { background:var(--bg3); color:var(--crema); border-color:var(--crema); }
+
+  /* Productos como etiqueta de precio */
+  .productos-grid { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+  .producto-btn { position:relative; background:var(--bg2); border:1px solid var(--border); border-radius:var(--r-m); padding:12px 8px 0; min-height:128px; justify-content:space-between; overflow:hidden; box-shadow:var(--sombra); transition:border-color .15s; }
+  .producto-btn:hover { border-color:var(--border-hover); }
+  .producto-btn:active { transform:scale(0.97); }
+  .producto-btn .producto-emoji { font-size:1.9rem; line-height:1; margin-bottom:6px; }
+  .producto-btn .producto-nombre { font-weight:700; font-size:0.86rem; line-height:1.2; padding:0 2px; flex:1; display:flex; align-items:flex-start; justify-content:center; }
+  .producto-btn .producto-precio { font-family:var(--f-titulo); color:var(--crema); font-size:1.05rem; font-weight:800; margin:8px -8px 0; width:calc(100% + 16px); padding:6px 4px 7px 14px; background:var(--tag); border-top:1.5px dashed var(--border); position:relative; }
+  .producto-btn .producto-precio::before { content:''; position:absolute; left:10px; top:50%; width:9px; height:9px; margin-top:-4.5px; border-radius:50%; background:var(--bg); box-shadow:inset 0 0 0 1.5px var(--muted); opacity:.8; }
+  body.light .producto-btn .producto-precio { color:#5B3A10; }
+
+  /* Venta actual */
+  .carrito-box { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r-l); padding:1.1rem; box-shadow:var(--sombra); }
+  .carrito-box h3 { font-family:var(--f-titulo); font-size:1.2rem; font-weight:800; letter-spacing:-0.01em; }
+  .carrito-items { gap:8px; }
+  .carrito-item { background:transparent; border-radius:0; border-bottom:1px dashed var(--border); padding:8px 2px 10px; font-size:0.95rem; }
+  .carrito-item > div:last-child { font-family:var(--f-titulo); font-weight:700; min-width:64px; text-align:right; }
+  .carrito-item-qty { gap:8px; font-weight:700; }
+  .qty-btn { width:38px; height:38px; border-radius:50%; background:var(--bg3); border:1px solid var(--border); font-size:1.15rem; font-weight:700; color:var(--crema); }
+  .carrito-total { font-family:var(--f-titulo); align-items:baseline; font-size:1.05rem; font-weight:700; padding:0.9rem 0 0.8rem; border-top:2px solid var(--crema); }
+  #carritoTotal { font-size:2.3rem; font-weight:800; letter-spacing:-0.03em; line-height:1; }
+  .pago-row { gap:8px; }
+  .pago-chip { min-height:48px; border-radius:var(--r-s); background:transparent; border:1.5px solid var(--border); color:var(--crema); font-size:0.9rem; font-weight:700; }
+  .pago-chip.active { background:var(--crema); color:var(--bg); border-color:var(--crema); }
+  .empty-cart { font-size:0.95rem; padding:1.6rem 0; }
+  #rtImpLibreInput { font-size:16px !important; border-radius:var(--r-s) !important; min-height:48px; }
+
+  /* Gastos y cierre */
+  .gastos-box { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r-m); padding:0.9rem; margin-top:0.8rem; }
+  .gastos-box-title { font-size:0.95rem; color:var(--crema); }
+  .gasto-row { font-size:0.92rem; padding:6px 0; border-bottom:1px dashed var(--border); }
+  .gasto-row span:last-child, #gastosTotalDisplay { font-family:var(--f-titulo); font-weight:700; }
+  .btn-gasto { min-height:48px; border-radius:var(--r-m); background:transparent; border:1.5px dashed var(--border); color:var(--crema); font-size:0.95rem; font-family:var(--f-texto); font-weight:700; }
+  .btn-gasto:hover { border-color:var(--tomate); color:var(--crema); }
+  .cierre-box { background:transparent; border:1.5px solid var(--border); border-radius:var(--r-l); padding:1rem 1.1rem; margin-top:0.9rem; }
+  .cierre-box h4 { font-family:var(--f-titulo); font-size:1.1rem; color:var(--crema); }
+  .cierre-box p { font-size:0.88rem !important; line-height:1.45; }
+  .btn-cierre { background:var(--crema); color:var(--bg); border-radius:var(--r-m); min-height:52px; font-family:var(--f-titulo); font-size:1.02rem; }
+  .btn-cierre:hover { background:var(--muted); }
+
+  /* Ventanas */
+  .modal-overlay { background:rgba(10,14,12,0.7); align-items:flex-end; padding:0; }
+  .modal-box { border-radius:var(--r-l) var(--r-l) 0 0; padding:1.4rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom,0px)); max-width:520px; }
+  @media (min-width:600px){ .modal-overlay { align-items:center; padding:1rem; } .modal-box { border-radius:var(--r-l); } }
+  .modal-box h3 { font-family:var(--f-titulo); font-size:1.35rem; font-weight:800; letter-spacing:-0.01em; }
+  .modal-box label { font-size:0.9rem; color:var(--muted); }
+
+  /* Menú, recetas, reportes, historial, configuración */
+  .producto-row, .receta-card { border-radius:var(--r-m); border:1px solid var(--border); padding:0.85rem 1rem; }
+  .producto-row-name { font-size:1rem; font-weight:700; }
+  .producto-row-meta { font-size:0.85rem; }
+  .row-actions button { width:44px; height:44px; border-radius:50%; }
+  .reportes-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .reporte-card { border-radius:var(--r-m); border:1px solid var(--border); padding:1rem 1rem 0.9rem; }
+  .reporte-num { font-family:var(--f-titulo); font-size:2.1rem; font-weight:800; letter-spacing:-0.03em; color:var(--crema); line-height:1.05; }
+  .reporte-label { font-size:0.9rem; margin-top:4px; }
+  .top-list { border-radius:var(--r-m); border:1px solid var(--border); padding:1rem 1.1rem; }
+  .top-list h4 { font-family:var(--f-titulo); font-size:1.1rem !important; }
+  .top-row { font-size:0.98rem; padding:10px 0; border-bottom:1px dashed var(--border); text-transform:none; }
+  .top-row span:last-child { font-family:var(--f-titulo); font-weight:700; }
+  .config-section { border-radius:var(--r-m); border:1px solid var(--border); padding:1.1rem; }
+  .config-section h4 { font-family:var(--f-titulo); font-size:1.1rem; }
+  .config-section p { font-size:0.88rem !important; line-height:1.45; }
+  .config-section input[type=text], .config-section input[type=date], .config-section input:not([type]) { width:100%; font-size:16px; border-radius:var(--r-s); border:1px solid var(--border); background:var(--bg3); color:var(--crema); padding:12px 14px; min-height:48px; font-family:inherit; }
+  .config-section label { display:block; font-size:0.9rem; color:var(--muted); margin:0.7rem 0 0.3rem; font-weight:700; }
+  .toggle-row-name { font-size:0.95rem; }
+  .toggle-row-desc { font-size:0.84rem; }
+  .switch { width:52px; height:30px; }
+  .slider-switch::before { width:24px; height:24px; }
+  input:checked + .slider-switch::before { transform:translateX(22px); }
+  .receta-badge { color:var(--naranja); border-color:var(--naranja); }
+
+  /* Avisos */
+  .toast { font-size:0.95rem; border-radius:var(--r-m); border:1px solid var(--border); border-left:4px solid var(--tomate); background:var(--bg2); }
+  .toast.ok { border-left-color:var(--green); }
+  #offlineBanner { background:#5A3B12; color:#FBE6C2; font-size:0.9rem; }
+  .badge-pendientes { background:var(--tomate); color:var(--on-primary); }
+
+  /* Tus primeros pasos */
+  .rt-chk { border:1.5px solid var(--tomate); box-shadow:none; border-radius:var(--r-m); }
+  .rt-chk .tt { font-family:var(--f-titulo); font-size:1.05rem; }
+  .rt-chk .barra i { background:var(--green); }
+  .rt-chk .paso { min-height:48px; font-size:0.95rem; }
+  .rt-chk .paso.ok .ck { background:var(--green); border-color:var(--green); }
+
+  /* Versión mínima */
+  body.rt-min .producto-btn { border-radius:var(--r-m); min-height:140px; }
+  body.rt-min .pago-chip { min-height:56px; font-size:1rem; }
+
+  @media (min-width:760px){ main { padding:1.4rem 1.4rem 2.4rem; } .productos-grid { grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); } }
+  @media (prefers-reduced-motion:reduce){ .loading-pan { animation:none; } .toast { animation:none; } * { transition:none !important; } }
 </style>
 <script>
 // RavenTechs PWA Banner v1.1 — en el HEAD para capturar beforeinstallprompt temprano

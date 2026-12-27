@@ -1,11 +1,11 @@
 // sw-panar.js — Service Worker PanAR v1.4
 // P3 ROBUSTEZ: cachea shell para uso offline completo
 
-const CACHE_NAME = 'panar-v1.13';
+const CACHE_NAME = 'panar-v1.14';
 const SHELL = [
   '/',
   '/index.html',
-  'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap',
+  'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js',
